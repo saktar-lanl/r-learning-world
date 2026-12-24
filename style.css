@@ -736,3 +736,127 @@ details summary{cursor:pointer;font-weight:800;margin:6px 0}
 .code-box{background:#2b2142;color:#ffe08a;font-family:ui-monospace,Menlo,monospace;border-radius:14px;padding:12px 16px;font-size:18px;display:inline-block;margin:6px 0}
 .medal{width:150px;height:150px;margin:6px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffc23d 60%,#e09a00);display:grid;place-items:center;font-size:70px;box-shadow:0 0 0 8px #fff,0 0 0 12px #ffc23d,var(--shadow);animation:revealPop .8s cubic-bezier(.3,1.5,.5,1)}
 @media (max-width:560px){.numpad{grid-template-columns:repeat(3,62px)}.numpad button{height:56px}.story-bubble .m-hero{font-size:40px}.bubble-text{font-size:18px}.plate{width:100px;min-height:100px}.pick-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* =====================================================================
+   v8 look: "handwriting paper & sticker chart"
+   Andika (made for children learning to read) for text,
+   Grandstander (made for kids' books) for headings and buttons.
+   ===================================================================== */
+:root{
+  --paper:#f7f9ff;--sheet:#ffffff;--rule:#e4ecfa;--rule-blue:#9cc0ee;--rule-red:#f2a0a0;
+  --ink:#1f2a55;--muted:#5b648a;--line:#e3e9f6;
+  --grape:#6a3fd6;--grape-d:#5130b0;--bubble:#ff5fa2;--sky:#2e9bf0;--sun:#ffc531;--leaf:#2fbf71;--tang:#ff8a3d;
+  --purple:var(--grape);--soft:#f3f6fd;
+  --font:"Andika","Comic Neue",ui-rounded,system-ui,sans-serif;
+  --display:"Grandstander","Baloo 2",ui-rounded,system-ui,sans-serif;
+  --shadow:0 3px 0 rgba(31,42,85,.07);--shadow-s:0 4px 0 rgba(31,42,85,.16);
+}
+html,body{font:19px/1.55 var(--font);color:var(--ink);
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% 34px;background-attachment:fixed}
+h1,h2,h3,.brand .title,.btn,.tab,.choice,.seg button,.pill,.stat b,.big-number,.mission-card strong,.subject-card strong,.story-line,.flash-card,.feedback{font-family:var(--display)}
+h1{font-weight:900;letter-spacing:0}h2{font-weight:800}h3{font-weight:800}
+.muted{color:var(--muted)}
+
+/* header: a clean sheet with a ruled edge */
+header{background:var(--sheet);color:var(--ink);box-shadow:none;border-bottom:3px solid var(--rule-blue);padding:10px 16px}
+header::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:3px;background:repeating-linear-gradient(90deg,var(--rule-red) 0 12px,transparent 12px 20px);pointer-events:none}
+.brand{color:var(--ink)}
+.brand .logo{animation:none;filter:none;font-size:40px}
+.brand .title{color:var(--grape);font-weight:900;font-size:22px}
+.brand .sub{opacity:1;color:var(--muted);font-weight:700}
+header .btn{background:var(--soft);color:var(--ink);border:2px solid var(--line);box-shadow:0 3px 0 rgba(31,42,85,.1)}
+header .btn:hover{background:#eaf0fd}
+header .btn.gold{background:var(--sun);color:#4a3300;border-color:#f0b400;font-weight:900}
+#stopBtn.speaking{background:var(--grape);color:#fff;border-color:var(--grape)}
+
+/* sheets of paper instead of floating cards */
+.panel{background:var(--sheet);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);animation:none}
+.hero{animation:none}
+
+/* home greeting written on primary-ruled handwriting lines */
+.hero{background:var(--sheet);border:2px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:26px 28px 24px}
+.hero::before{content:none}
+.hero::after{content:'🦄';right:3%;bottom:6%;font-size:min(16vw,150px);animation:none;filter:drop-shadow(0 0 0 #fff) drop-shadow(3px 3px 0 #fff) drop-shadow(-3px -3px 0 #fff) drop-shadow(0 5px 0 rgba(31,42,85,.15));transform:rotate(-6deg)}
+.hero h1{display:inline-block;max-width:72%;font-size:clamp(34px,5.2vw,60px);line-height:1.45em;padding:0 .3em;margin:0 0 12px -.3em;color:var(--ink);background-image:repeating-linear-gradient(to bottom,transparent 0 .3em,var(--rule-blue) .3em calc(.3em + 2px),transparent calc(.3em + 2px) .955em,var(--rule-blue) .955em calc(.955em + 3px),transparent calc(.955em + 3px) 1.45em),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 145' preserveAspectRatio='none'%3E%3Crect x='0' y='41' width='28' height='2.4' fill='%23f2a0a0'/%3E%3C/svg%3E");background-size:100% 1.45em,.5em 1.45em;background-repeat:repeat-y,repeat}
+.hero p{color:var(--muted);font-weight:400;max-width:60%;font-size:20px}
+.next-sticker .progress{max-width:360px}
+
+/* buttons: chunky toy buttons */
+.btn{border-radius:16px;font-weight:800;letter-spacing:.2px;box-shadow:0 4px 0 rgba(31,42,85,.18);background:#eef1fb;color:var(--ink)}
+.btn:hover{transform:none;filter:brightness(1.03)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(31,42,85,.18)}
+.btn.primary{background:var(--grape);color:#fff;box-shadow:0 4px 0 var(--grape-d)}
+.btn.gold{background:var(--sun);color:#4a3300;box-shadow:0 4px 0 #d9a200}
+.btn.secondary{background:#d9f5e6;color:#0f5a35;box-shadow:0 4px 0 #a8dfc1}
+.btn.sky{background:#dcefff;color:#0d4f80;box-shadow:0 4px 0 #b3d8f6}
+.btn.warn{background:#ffe3dc;color:#8a2a17;box-shadow:0 4px 0 #f4bcae}
+.speak-btn{background:var(--sheet);border:2px solid var(--line);box-shadow:0 3px 0 rgba(31,42,85,.12)}
+
+/* subject tiles: die-cut stickers */
+.subject-grid{gap:18px;padding:4px}
+.subject-card{border:5px solid #fff;border-radius:26px;box-shadow:0 0 0 2px var(--line),0 6px 0 rgba(31,42,85,.12);transition:transform .18s ease}
+.subject-card:nth-child(4n+1){transform:rotate(-1.6deg)}.subject-card:nth-child(4n+2){transform:rotate(1.1deg)}.subject-card:nth-child(4n+3){transform:rotate(-.6deg)}.subject-card:nth-child(4n){transform:rotate(1.8deg)}
+.subject-card:hover,.subject-card:focus-visible{transform:rotate(0) scale(1.03);box-shadow:0 0 0 2px var(--grape),0 8px 0 rgba(31,42,85,.14)}
+.subject-card .emoji{font-size:48px;filter:drop-shadow(0 3px 0 rgba(31,42,85,.12))}
+.subject-card:hover .emoji{transform:none}
+.subject-card strong{font-size:20px;font-weight:800}
+.subject-card small{color:#4b5478;font-family:var(--font)}
+.subject-card .new-badge{background:var(--bubble);font-family:var(--display);transform:rotate(6deg)}
+
+/* missions & stickers share the sticker edge */
+.mission-card,.story-tile,.planet-card,.sticker-card{box-shadow:0 0 0 2px var(--line),0 5px 0 rgba(31,42,85,.12)}
+.mission-card:hover,.story-tile:hover{transform:rotate(-1deg)}
+
+/* tabs and pills */
+.tab{background:var(--sheet);border:2px solid var(--line);border-radius:999px;font-weight:700}
+.tab.active{background:var(--grape);border-color:var(--grape);color:#fff;box-shadow:0 3px 0 var(--grape-d)}
+.pill{background:#fff3c2;font-weight:700;font-size:15px}
+.seg{background:var(--soft);border-color:var(--line)}
+.seg button.active{color:var(--grape)}
+
+/* reading and answering */
+.choice{background:var(--sheet);border:3px solid var(--line);box-shadow:0 4px 0 rgba(31,42,85,.1);font-weight:700}
+.choice:hover:not(:disabled){background:#f6f3ff;border-color:#cdbff3;transform:none}
+.choice.good{background:#d7f6e3;border-color:#69cf95}
+.choice.bad{background:#ffe4e0;border-color:#f3aea5}
+.story-box{background:var(--sheet);border:2px solid var(--line);
+  background-image:linear-gradient(transparent calc(100% - 2px),var(--rule-blue) calc(100% - 2px));background-size:100% 2.6em;line-height:2.6em}
+.story-line{line-height:1.5;font-family:var(--font);font-weight:700}
+.lesson-card{background:var(--sheet);border:2px solid var(--line);border-radius:20px;box-shadow:0 3px 0 rgba(31,42,85,.06)}
+.fact{background:#f4f1ff;border-color:#e4dcfb}
+.math-tip,.mystery,.grownup{border-radius:18px}
+.feedback.good{color:#147a46}.feedback.bad{color:#b3412f}
+
+/* progress, stats */
+.progress{background:#e9eefa}.progress>i{background:repeating-linear-gradient(-45deg,var(--leaf) 0 14px,#29ad65 14px 28px)}
+.stat{background:var(--sheet);border:2px solid var(--line)}
+.stat b{font-weight:900;color:var(--grape)}
+.path-step{background:var(--sheet)}
+.path-step .num{background:var(--grape);font-family:var(--display)}
+.routine-step{background:var(--sheet)}
+.routine-step.current{background:#f4f0ff;border-color:var(--grape)}
+
+/* mode cards on subject pages get a coloured top edge instead of gradients */
+.mode-card{background:var(--sheet) !important;border:2px solid var(--line);border-top:8px solid var(--c, var(--grape));border-radius:20px;box-shadow:0 3px 0 rgba(31,42,85,.06)}
+.mode-card.learn{--c:var(--sky)}.mode-card.quiz{--c:var(--sun)}.mode-card.play{--c:var(--bubble)}.mode-card.challenge{--c:var(--tang)}
+.challenge-hero{background:var(--sheet)}
+
+/* footer like the bottom of a page */
+footer{color:var(--muted);font-family:var(--display)}
+.toast{font-family:var(--display);background:var(--ink)}
+
+@media (max-width:900px){.hero h1{max-width:100%}.hero p{max-width:100%}.hero::after{opacity:.3}}
+@media (max-width:560px){
+  html,body{font-size:18px}
+  .hero h1{font-size:34px}
+  .subject-card{border-width:4px}
+  .subject-card:nth-child(n){transform:rotate(0)}
+  .subject-card:nth-child(odd){transform:rotate(-1deg)}.subject-card:nth-child(even){transform:rotate(1deg)}
+  header::after{bottom:-8px}
+}
+@media (prefers-reduced-motion:reduce){.subject-card:nth-child(n){transform:none}}
+
+.path{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+@media (max-width:560px){.hero::after{content:none}}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}

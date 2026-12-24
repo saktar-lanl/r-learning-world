@@ -1,4 +1,4 @@
-Ruhaimah's Learning World — version 7
+Ruhaimah's Learning World — Version 8
 
 Upload ALL of these files to the root of your GitHub Pages repository, replacing the old ones:
   index.html, app.js, style.css, world.json

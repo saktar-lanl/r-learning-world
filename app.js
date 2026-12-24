@@ -585,7 +585,7 @@ function renderHome(){
         <button class="btn primary big" onclick="openRoutine()">${rDone ? '✅ Routine done! See my sticker' : R.scores.length ? `🌞 Continue routine (${R.scores.length}/${plan.length})` : '🌞 Start today’s routine'}</button>
         <button class="btn gold" onclick="routeTo('', 'challenges')">🏆 Challenges</button>
         <button class="btn secondary" onclick="openSubject('games')">🎲 Games</button>
-        <button class="btn gold" onclick="${sayAttr(greeting() + ', Ruhaimah! What would you like to learn today?')}">🔊 Say hello</button>
+        <button class="btn sky" onclick="${sayAttr(greeting() + ', Ruhaimah! What would you like to learn today?')}">🔊 Say hello</button>
       </div>
     </section>
     <section class="panel">
