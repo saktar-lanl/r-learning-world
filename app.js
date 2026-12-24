@@ -728,7 +728,7 @@ function openDashboard(){
     <h2 style="margin-top:20px">This week</h2>
     <div style="display:flex;gap:10px;align-items:flex-end;height:120px">${last7.map(x => `<div style="flex:1;text-align:center"><div title="${x.n} activities" style="height:${Math.round(x.n / maxN * 90) + 4}px;background:${x.n ? 'linear-gradient(#8f6cf0,#6b46d6)' : '#ece4fb'};border-radius:10px 10px 4px 4px"></div><span class="tiny">${x.label}</span></div>`).join('')}</div>
     <h2 style="margin-top:20px">🏆 Challenge badges</h2><div class="sticker-shelf" style="font-size:30px">${MISSIONS.map(m => `<span class="${(saved.badges || {})[m.id] ? '' : 'locked'}" title="${esc(m.badgeName)}${(saved.badges || {})[m.id] ? ' · ' + saved.badges[m.id] + ' stars' : ''}">${m.badge}</span>`).join('')}</div>
-    <h2 style="margin-top:20px">🌞 Daily routines</h2><p><b>${routineDays}</b> routine${routineDays === 1 ? '' : 's'} finished · average score <b>${avg}%</b></p><div class="sticker-shelf">${shelf}</div><p class="tiny">One sticker per finished routine. 9–10 right = golden, 7–8 = silver, 5–6 = bronze, otherwise a sprout sticker. <a href="#" onclick="renderStickerBook();return false">Open sticker book</a></p>
+    <h2 style="margin-top:20px">🌞 Daily routines</h2><p><b>${routineDays}</b> routine${routineDays === 1 ? '' : 's'} finished · average score <b>${avg}%</b></p><div class="sticker-shelf">${shelf}</div><p class="tiny">One sticker per finished routine. Almost all right = golden, most = silver, half or more = bronze, otherwise a sprout sticker. <a href="#" onclick="renderStickerBook();return false">Open sticker book</a></p>
     <h2 style="margin-top:20px">By subject</h2>
     <div style="overflow:auto"><table class="dash"><thead><tr><th>Subject</th><th>Right / tried</th><th>Progress</th><th>Accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p><b>Tic-tac-toe vs Unicorn Bot:</b> ${t.win} wins · ${t.tie} ties · ${t.lose} losses · <b>Robot coder:</b> level ${saved.codeBest || 0} of 10 · <b>Challenge level:</b> ${'⭐'.repeat(LV())} <a href="#" onclick="renderSettings();return false">change</a></p>
@@ -1398,7 +1398,7 @@ function memFlip(i, el){
 
 /* ---------- Daily routine: 5 checks → a surprise sticker based on her score ---------- */
 const STICKER_TIERS = [
-  {key:'gold', min:.9, label:'Superstar', frame:'#ffc23d', bonus:3, msg:'Superstar! You got so many right! You earned a super rare golden sticker!',
+  {key:'gold', min:.85, label:'Superstar', frame:'#ffc23d', bonus:3, msg:'Superstar! You got so many right! You earned a super rare golden sticker!',
    stickers:[['🦄','Golden Unicorn'],['👑','Royal Crown'],['🐉','Friendly Dragon'],['🧚','Sparkle Fairy'],['🏆','Champion Trophy'],['💎','Magic Gem'],['🦚','Proud Peacock'],['🌟','Shining Star'],['🪄','Magic Wand'],['🏰','Castle']]},
   {key:'silver', min:.7, label:'Great job', frame:'#9fb4ff', bonus:2, msg:'Great job! You earned a shiny silver sticker!',
    stickers:[['🌈','Rainbow'],['🦋','Butterfly'],['🐬','Dolphin'],['🚀','Rocket'],['🎠','Carousel'],['🦜','Parrot'],['🎨','Paint Palette'],['🐼','Panda'],['🦊','Fox'],['🪐','Ringed Planet']]},
@@ -1413,14 +1413,17 @@ const THINK = [['logic','🧩 Logic'],['english','✏️ English'],['school','�
 
 function dayNumber(){ const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); }
 function routinePlan(){
-  const n = dayNumber(), [dk, dl] = DISCOVER[n % 3], [tk, tl] = THINK[(n + 1) % 3];
-  return [
-    {key:'story', icon:'📖', title:'Story time', subject:'reading', desc:'Read a picture story and answer a question.', story:n % illustratedStories.length},
-    {key:'phonics', icon:'🔤', title:'Letters & sounds', subject:'reading', desc:'2 questions about letters and rhymes.'},
-    {key:'math', icon:'🧮', title:'Math', subject:'math', desc:'3 math questions.'},
+  const n = dayNumber(), [dk, dl] = DISCOVER[n % 3], [tk, tl] = THINK[(n + 1) % 3], L = LV();
+  const mission = typeof MISSIONS !== 'undefined' && MISSIONS.length ? MISSIONS[n % MISSIONS.length] : null;
+  const plan = [
+    {key:'story', icon:'📖', title:'Story time', subject:'reading', desc:L >= 2 ? 'Read a longer story and answer 2 questions.' : 'Read a picture story and answer a question.', story:n % illustratedStories.length, story2:typeof STORIES2 !== 'undefined' ? n % STORIES2.length : 0},
+    {key:'phonics', icon:'🔤', title:L >= 2 ? 'Letters & words' : 'Letters & sounds', subject:'reading', desc:L >= 2 ? '2 questions: magic e, blends, syllables and more.' : '2 questions about letters and rhymes.'},
+    {key:'math', icon:'🧮', title:'Math', subject:'math', desc:L >= 2 ? '4 different kinds of math questions.' : '3 math questions.'},
     {key:'discover', icon:'🔭', title:'Discover: ' + dl.replace(/^\S+ /, ''), subject:dk, desc:`2 ${dl.replace(/^\S+ /, '').toLowerCase()} questions.`},
     {key:'think', icon:'🧠', title:'Think: ' + tl.replace(/^\S+ /, ''), subject:tk, desc:`2 ${tl.replace(/^\S+ /, '').toLowerCase()} questions.`}
   ];
+  if (mission) plan.push({key:'challenge', icon:'🏆', title:`Daily challenge: ${mission.title}`, subject:mission.subject, mission:mission.id, desc:`${mission.emoji} A real-life mission with many steps. Up to 3 stars!`});
+  return plan;
 }
 function routineState(){
   if (!saved.routine || saved.routine.date !== todayKey()) saved.routine = {date:todayKey(), step:0, scores:[], done:false, sticker:null, opened:false};
@@ -1437,9 +1440,16 @@ function phonicsItem(){
   return {q:`Which word rhymes with “${x[0]}”?`, choices:shuffle(x.slice(1)), a:x[1], explain:`${x[0]} and ${x[1]} rhyme.`};
 }
 function routineItems(step){
-  if (step.key === 'story'){ const x = illustratedStories[step.story]; return [{q:x.q, choices:shuffle(x.choices), a:x.a, explain:x.lines.join(' '), passage:x.lines.join(' '), scene:x.scene}]; }
-  if (step.key === 'phonics'){ const a = phonicsItem(); let b = phonicsItem(); while (b.q === a.q) b = phonicsItem(); return [a, b]; }
-  if (step.key === 'math') return Array.from({length:3}, mathItem);
+  const L = LV();
+  if (step.key === 'story'){
+    if (L >= 2 && typeof STORIES2 !== 'undefined'){ const pool = STORIES2.filter(x => x.level <= L), x = pool[step.story2 % pool.length]; return shuffle(x.qs).slice(0, 2).map(qq => ({q:qq.q, choices:shuffle(qq.choices.slice()), a:qq.a, explain:'', passage:x.lines.join(' '), scene:x.scene})); }
+    const x = illustratedStories[step.story]; return [{q:x.q, choices:shuffle(x.choices), a:x.a, explain:x.lines.join(' '), passage:x.lines.join(' '), scene:x.scene}]; }
+  if (step.key === 'phonics'){
+    if (L >= 2){ const topics = shuffle(GEN.reading.filter(g => ['magic e','blends','compound words','syllables','digraphs','sight words','blending'].includes(g[0]))).slice(0, 2); return topics.map(([, f]) => { const it = f(); it.a = String(it.a); it.choices = shuffle([...new Set(it.choices.map(String))]); return it; }); }
+    const a = phonicsItem(); let b = phonicsItem(); while (b.q === a.q) b = phonicsItem(); return [a, b]; }
+  if (step.key === 'math'){
+    if (L >= 2) return shuffle(['word','place','groups','skip','bond','moreless','fraction','compare','pattern','double','sub','add']).slice(0, 4).map(t => mathItem(t));
+    return Array.from({length:3}, () => mathItem()); }
   return makeQuiz(step.subject).slice(0, 2);
 }
 function openRoutine(){ if (!nav('', 'routine')) renderRoutine(); }
@@ -1469,16 +1479,17 @@ function renderRoutine(justDone){
       : `<div class="mystery"><div class="gift">🎁</div><div><b>Today’s surprise sticker</b><br><span class="tiny">The more you get right, the rarer the sticker: 🌱 → 🥉 → 🥈 → 🏆 golden!</span></div></div>`}
   </section>`);
   if (justDone !== undefined && !r.done) speak(`Check ${justDone + 1} done! Next: ${next.title}.`, {quiet:true});
-  else if (justDone === undefined && !r.done) speak(r.scores.length ? `Welcome back! Next is ${next.title}.` : `Good ${greeting().split(' ')[1]}, Ruhaimah! Let’s do today’s routine. Finish all five checks to get a surprise sticker!`, {quiet:true});
+  else if (justDone === undefined && !r.done) speak(r.scores.length ? `Welcome back! Next is ${next.title}.` : `Good ${greeting().split(' ')[1]}, Ruhaimah! Let’s do today’s routine. Finish all ${plan.length} checks to get a surprise sticker!`, {quiet:true});
 }
 function startRoutineStep(){
   const r = routineState(), plan = routinePlan(), step = plan[r.step]; if (!step) return renderRoutine();
+  if (step.key === 'challenge') return runMission(step.mission, {routine:true});
   currentQuiz = {subject:step.subject, index:0, right:0, results:[], items:routineItems(step),
     title:`${step.icon} ${step.title}`, tag:`Check ${r.step + 1} of ${plan.length}`, back:['Today’s routine', 'renderRoutine()'],
     onDone: Q => finishRoutineStep(Q)};
   renderQuizCard();
 }
-function finishRoutineStep(Q){
+function finishRoutineStep(Q, noRender){
   const r = routineState(), plan = routinePlan(), i = r.step;
   r.scores[i] = {right:Q.right, total:Q.items.length};
   r.step = i + 1; Sfx.good();
@@ -1491,9 +1502,10 @@ function finishRoutineStep(Q){
     r.sticker = {e, name, tier:tier.key, right:t.right, total:t.total, date:todayKey()};
     saved.stickerBook = (saved.stickerBook || []).concat([r.sticker]);
     addStars(tier.bonus); trackDay(); saveAll();
-    return renderStickerReveal();
+    return noRender ? 'done' : renderStickerReveal();
   }
-  saveAll(); renderRoutine(i);
+  saveAll(); if (!noRender) renderRoutine(i);
+  return i;
 }
 function stickerCard(s, small){
   if (!s) return '';
@@ -1524,7 +1536,7 @@ function openGift(){
 function renderStickerBook(){
   stopSpeaking();
   const book = saved.stickerBook || [], have = new Set(book.map(s => s.e));
-  const tiers = STICKER_TIERS.map(t => `<h3 style="margin-top:16px">${t.key === 'gold' ? '🏆' : t.key === 'silver' ? '🥈' : t.key === 'bronze' ? '🥉' : '🌱'} ${t.label} stickers <span class="tiny">${t.key === 'gold' ? '(9–10 right)' : t.key === 'silver' ? '(7–8 right)' : t.key === 'bronze' ? '(5–6 right)' : '(finish the routine)'}</span></h3>
+  const tiers = STICKER_TIERS.map(t => `<h3 style="margin-top:16px">${t.key === 'gold' ? '🏆' : t.key === 'silver' ? '🥈' : t.key === 'bronze' ? '🥉' : '🌱'} ${t.label} stickers <span class="tiny">${t.key === 'gold' ? '(almost everything right)' : t.key === 'silver' ? '(most answers right)' : t.key === 'bronze' ? '(half or more right)' : '(finish the routine)'}</span></h3>
     <div class="book-row">${t.stickers.map(([e, n]) => have.has(e) ? `<div class="book-slot got" style="--frame:${t.frame}" title="${esc(n)}"><span>${e}</span><small>${esc(n)}</small></div>` : `<div class="book-slot" title="Not found yet"><span>❔</span><small>???</small></div>`).join('')}</div>`).join('');
   const recent = book.slice(-14).reverse().map(s => `<div class="check"><span style="font-size:30px">${s.e}</span><span style="flex:1"><b>${esc(s.name)}</b><br><span class="tiny">${new Date(s.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})}</span></span><span class="pill">${s.right}/${s.total}</span></div>`).join('');
   show(`${crumbs('Home', 'goHome()')}
@@ -3817,13 +3829,13 @@ function renderChallenges(only){
   ${groups.map(g => `<section class="panel"><h2>${subj(g).emoji} ${esc(subj(g).title)}</h2><div class="grid mission-grid">${list.filter(m => m.subject === g).map(m => { const b = saved.badges[m.id]; return `<button class="mission-card" onclick="routeTo('${m.subject}', 'challenge', {id:'${m.id}'})"><span class="mission-emoji">${m.emoji}</span><strong>${esc(m.title)}</strong><small>${esc(m.blurb)}</small><span class="mission-badge ${b ? 'got' : ''}">${b ? `${m.badge} ${'⭐'.repeat(b)}` : `🔒 ${m.badge}`}</span></button>`; }).join('')}</div></section>`).join('')}`);
   speak('Challenges! Pick a mission.', {quiet:true});
 }
-function runMission(id){
+function runMission(id, opts = {}){
   const M = MISSIONS.find(m => m.id === id); if (!M) return renderChallenges();
   setResume({page:'subject', subject:M.subject});
   const st = M.setup();
-  MS_RUN = {M, st, i:-1, mistakes:0, steps:M.steps.length};
-  show(`${crumbs('Challenges', `renderChallenges('${M.subject}')`)}
-  <section class="panel mission"><div class="section-title"><h1>${M.emoji} ${esc(M.title)}</h1><span class="pill">${'⭐'.repeat(LV())} level</span></div>
+  MS_RUN = {M, st, i:-1, mistakes:0, steps:M.steps.length, routine:!!opts.routine};
+  show(`${opts.routine ? crumbs('Today’s routine', 'renderRoutine()') : crumbs('Challenges', `renderChallenges('${M.subject}')`)}
+  <section class="panel mission"><div class="section-title"><h1>${M.emoji} ${esc(M.title)}</h1><span class="pill">${opts.routine ? '🌞 Daily routine · ' : ''}${'⭐'.repeat(LV())} level</span></div>
     <div class="m-steps" id="mSteps">${M.steps.map((_, k) => `<span>${k + 1}</span>`).join('')}<span class="goal">${M.badge}</span></div>
     <div class="story-bubble"><span class="m-hero">${M.hero}</span><div class="bubble-text" id="mText">${M.intro(st)}</div></div>
     <div id="mArea"><div class="row-buttons"><button class="btn primary big" onclick="missionNext()">🚀 Start the mission</button></div></div>
@@ -3862,10 +3874,11 @@ function missionDone(){
   const R = MS_RUN, M = R.M, stars = missionStars(R.mistakes);
   saved.badges = saved.badges || {}; const first = !saved.badges[M.id];
   saved.badges[M.id] = Math.max(saved.badges[M.id] || 0, stars); addStars(stars); trackDay(); markDaily(M.subject); saveAll();
+  const routineAfter = R.routine ? finishRoutineStep({right:stars, items:{length:3}}, true) : null;
   document.getElementById('mText').innerHTML = M.outro ? M.outro(R.st) : 'Mission complete!';
   document.getElementById('mArea').innerHTML = `<div class="celebrate"><div class="medal"><span>${M.badge}</span></div><h2>${first ? 'New badge!' : 'Badge earned again!'} ${esc(M.badgeName)}</h2>
     <p style="font-size:40px;letter-spacing:4px">${'⭐'.repeat(stars)}${'<span style="opacity:.2">⭐</span>'.repeat(3 - stars)}</p><p>${R.mistakes ? `${R.mistakes} oops along the way. Fewer oops = more stars!` : 'Perfect, no mistakes!'}</p>
-    <div class="row-buttons" style="justify-content:center"><button class="btn primary big" onclick="runMission('${M.id}')">🔁 Play again (new numbers)</button><button class="btn" onclick="renderChallenges()">🏆 More challenges</button></div></div>`;
+    ${R.routine ? `<div class="row-buttons" style="justify-content:center"><button class="btn primary big" onclick="${routineAfter === 'done' ? 'renderStickerReveal()' : `renderRoutine(${routineAfter})`}">${routineAfter === 'done' ? '🎁 Open my surprise sticker!' : '✅ Back to my routine'}</button></div>` : `<div class="row-buttons" style="justify-content:center"><button class="btn primary big" onclick="runMission('${M.id}')">🔁 Play again (new numbers)</button><button class="btn" onclick="renderChallenges()">🏆 More challenges</button></div>`}</div>`;
   document.getElementById('mFb').textContent = '';
   confetti(stars === 3 ? 50 : 30); Sfx.win();
   speak(`Mission complete! You earned the ${M.badgeName} badge with ${stars} star${stars > 1 ? 's' : ''}!`, {quiet:true});
