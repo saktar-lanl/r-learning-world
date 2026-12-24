@@ -72,7 +72,43 @@ function show(html){
 
 /* Speak buttons: text is stored in a list so quotes and apostrophes never break the HTML */
 const SAY = [];
-function sayIdx(i, el){ const t = SAY[i]; if (t == null) return; speak(t); }
+function sayIdx(i, el){ const t = SAY[i]; if (t == null) return; const qEl = el && el.closest && el.closest('.question'); if (qEl) readQuestion(qEl, t); else speak(t); }
+
+/* Read a question AND its answer choices, lighting up each choice as it is read.
+   The 🔊 button next to a question replays exactly this. */
+const NO_READ_OPTS = new Set(['sight words','letters','digraphs','magic e','blends','blending','spelling','contractions']); // reading the choices would give the answer away
+const PUNCT_WORDS = {'?':'question mark', '.':'period', '!':'exclamation mark', ',':'comma'};
+function optionSpeech(el){
+  const raw = (el.getAttribute('aria-label') || el.innerText || el.textContent || '').trim();
+  if (PUNCT_WORDS[raw]) return PUNCT_WORDS[raw];
+  const t = cleanForSpeech(raw.replace(/\s*\n+\s*/g, ', ')).replace(/^[,.\s]+|[,.\s]+$/g, '');
+  return /[A-Za-z0-9$]/.test(t) ? t : '';
+}
+function questionParts(qEl, base){
+  const parts = [];
+  if (qEl.closest('.mission')){ const m = document.getElementById('mText'), cur = typeof MS_RUN !== 'undefined' && MS_RUN && MS_RUN.cur; const lead = (cur && cur.textSay) || (m && m.innerText.trim()); if (lead) parts.push(lead); }
+  (Array.isArray(base) ? base : [base]).forEach(x => { if (x != null && String(x).trim()) parts.push(String(x)); });
+  const first = parts.length, scope = qEl.parentElement;
+  if (!scope || qEl.hasAttribute('data-no-opts') || scope.closest('[data-no-opts]')) return {parts, els:[], first};
+  const els = [...scope.querySelectorAll('.choice, .pick-item, .order-tile, .sort-bin')].filter(b => !b.closest('.question') && b.getClientRects().length);
+  const labels = els.map(optionSpeech);
+  if (!els.length || labels.some(l => !l)) return {parts, els:[], first};
+  const said = cleanForSpeech(parts.join(' ')).toLowerCase();
+  if (labels.every(l => said.includes(l.toLowerCase()))) return {parts, els:[], first}; // already said in the question
+  const n = labels.length, isChoice = els[0].classList.contains('choice'), short = labels.every(l => l.split(/\s+/).length <= 4);
+  labels.forEach((l, k) => {
+    if (isChoice && short) parts.push(n === 1 ? `Is it ${l}?` : k === 0 ? `Is it ${l},` : k === n - 1 ? `or ${l}?` : `${l},`);
+    else if (isChoice) parts.push(k === 0 ? `Here are the choices. ${l}.` : k === n - 1 ? `Or, ${l}.` : `${l}.`);
+    else parts.push(k === 0 ? `Here they are. ${l}.` : k === n - 1 ? `And ${l}.` : `${l}.`);
+  });
+  return {parts, els, first};
+}
+function readQuestion(qEl, base, opts = {}){
+  if (!qEl) return speak(base, opts);
+  const {parts, els, first} = questionParts(qEl, base);
+  const clear = () => els.forEach(e => e.classList.remove('reading'));
+  return speak(parts, {gap:220, ...opts, onPart: i => { clear(); const e = els[i - first]; if (e && e.isConnected) e.classList.add('reading'); }}).then(r => { clear(); return r; });
+}
 function sayAttr(text){ SAY.push(text); return `sayIdx(${SAY.length - 1}, this)`; }
 function speakBtn(text, label){ return label ? `<button class="btn small sky" onclick="${sayAttr(text)}">🔊 ${esc(label)}</button>` : `<button class="speak-btn" aria-label="Listen" title="Listen" onclick="${sayAttr(text)}">🔊</button>`; }
 
@@ -112,7 +148,7 @@ const Voice = {
 };
 function cleanForSpeech(t){
   return String(t == null ? '' : t).replace(/\bNaN\b|\bundefined\b|\bnull\b/g, '')
-    .replace(/\p{Extended_Pictographic}|️|‍/gu, '')
+    .replace(/[0-9#*]\uFE0F?\u20E3/g, '').replace(/\p{Extended_Pictographic}|️|‍/gu, '')
     .replace(/\s*\+\s*/g, ' plus ').replace(/\s*=\s*\?/g, ' equals what?').replace(/\s*=\s*/g, ' equals ')
     .replace(/(\d)\s*[−-]\s*(\d)/g, '$1 minus $2')
     .replace(/→/g, ', then ').replace(/\s*\/\s*/g, ', ').replace(/_+/g, ' blank ')
@@ -668,19 +704,20 @@ function renderQuizCard(){
   if (!q) return quizDone();
   const s = subj(Q.subject);
   const dots = Q.items.map((_, i) => `<span class="${i < Q.index ? (Q.results[i] ? 'right' : 'wrong') : i === Q.index ? 'now' : ''}"></span>`).join('');
-  const sayQ = q.say || q.q;
+  const sayQ = q.say || q.q, noOpts = q.noOpts || NO_READ_OPTS.has(q.topic || q.t) || /blend the sounds|which word did you hear|which word is:/i.test(sayQ + ' ' + q.q);
+  const withStory = q.passage && (Q.index === 0 || (Q.items[Q.index - 1] || {}).passage !== q.passage);
   show(`${Q.back ? crumbs(Q.back[0], Q.back[1]) : crumbs(s.title, `openSubject('${Q.subject}')`)}
   <section class="panel">
     <div class="section-title"><h1>${Q.title ? esc(Q.title) : `📝 ${esc(s.title)} quiz`}</h1><span class="pill">${Q.tag ? esc(Q.tag) + ' · ' : ''}Question ${Q.index + 1} of ${Q.items.length}</span></div>
     <div class="quiz-dots" aria-hidden="true">${dots}</div>
     ${q.passage ? `<div class="story-layout">${q.scene ? storyPicture(q.scene) : ''}<div class="story-box">${esc(q.passage)}<div class="row-buttons">${speakBtn(q.passage, 'Read the story')}</div></div></div>` : ''}
-    <div class="question">${speakBtn(sayQ)}<h2>${esc(q.q)}</h2></div>
+    <div class="question"${noOpts ? ' data-no-opts' : ''}>${speakBtn(withStory ? [q.passage, sayQ] : sayQ)}<h2>${esc(q.q)}</h2></div>
     ${q.visual ? `<div class="q-visual" aria-hidden="true">${esc(q.visual)}</div>` : ''}${q.html || ''}
     <div class="choice-grid">${q.choices.map((c, i) => `<button class="choice" data-i="${i}" onclick="answerQuiz(${i}, this)">${esc(c)}</button>`).join('')}</div>
     <div class="feedback" id="feedback" aria-live="polite"></div>
     <button id="nextQuestion" class="btn primary big" hidden onclick="nextQuestion()">${Q.index + 1 < Q.items.length ? 'Next question →' : Q.onDone ? 'Finish this check ✓' : 'See my stars 🌟'}</button>
   </section>`);
-  if (voicePrefs.autoRead) speak(q.passage ? [q.passage, sayQ] : sayQ, {quiet:true});
+  if (voicePrefs.autoRead) readQuestion(app.querySelector('.question'), withStory ? [q.passage, sayQ] : sayQ, {quiet:true});
 }
 function nextQuestion(){ stopSpeaking(); currentQuiz.index++; renderQuizCard(); }
 function answerQuiz(i, el){
@@ -1227,11 +1264,11 @@ function newPlay(k){
     const x = pick(usaStates); q = `What is the capital of ${x[1]}?`; ans = x[2]; opts = [ans, ...shuffle(usaStates.filter(y => y[2] !== ans)).slice(0, 2).map(y => y[2])];
   }
   z.innerHTML = `<div class="question">${speakBtn(say || q)}<h2>${esc(q)}</h2></div>${visual}<div class="choice-grid" id="playOptions"></div>${footer}`;
-  if (voicePrefs.autoRead) speak(say || q, {quiet:true});
   let done = false;
   shuffle([...new Set(opts)]).forEach(x => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = x;
     b.onclick = () => { if (done) return; if (x === ans){ done = true; b.classList.add('good'); playWin(k, b); } else { b.disabled = true; b.classList.add('bad'); playMiss(); } };
     document.getElementById('playOptions').append(b); });
+  if (voicePrefs.autoRead) readQuestion(z.querySelector('.question'), say || q, {quiet:true});
 }
 
 /* ---------- Games hub ---------- */
@@ -1445,7 +1482,7 @@ function routineItems(step){
     if (L >= 2 && typeof STORIES2 !== 'undefined'){ const pool = STORIES2.filter(x => x.level <= L), x = pool[step.story2 % pool.length]; return shuffle(x.qs).slice(0, 2).map(qq => ({q:qq.q, choices:shuffle(qq.choices.slice()), a:qq.a, explain:'', passage:x.lines.join(' '), scene:x.scene})); }
     const x = illustratedStories[step.story]; return [{q:x.q, choices:shuffle(x.choices), a:x.a, explain:x.lines.join(' '), passage:x.lines.join(' '), scene:x.scene}]; }
   if (step.key === 'phonics'){
-    if (L >= 2){ const topics = shuffle(GEN.reading.filter(g => ['magic e','blends','compound words','syllables','digraphs','sight words','blending'].includes(g[0]))).slice(0, 2); return topics.map(([, f]) => { const it = f(); it.a = String(it.a); it.choices = shuffle([...new Set(it.choices.map(String))]); return it; }); }
+    if (L >= 2){ const topics = shuffle(GEN.reading.filter(g => ['magic e','blends','compound words','syllables','digraphs','sight words','blending'].includes(g[0]))).slice(0, 2); return topics.map(([tp, f]) => { const it = f(); it.topic = tp; it.a = String(it.a); it.choices = shuffle([...new Set(it.choices.map(String))]); return it; }); }
     const a = phonicsItem(); let b = phonicsItem(); while (b.q === a.q) b = phonicsItem(); return [a, b]; }
   if (step.key === 'math'){
     if (L >= 2) return shuffle(['word','place','groups','skip','bond','moreless','fraction','compare','pattern','double','sub','add']).slice(0, 4).map(t => mathItem(t));
@@ -1866,7 +1903,7 @@ function mathWin(btn, z, msg){
 function mathRound(zoneId, gen){
   const z = document.getElementById(zoneId); if (!z) return;
   const r = gen();
-  z.innerHTML = `<div class="question">${speakBtn(r.say || r.q)}<h2>${esc(r.q)}</h2></div><div class="m-vis">${r.visual || ''}</div><div class="m-help"></div>
+  z.innerHTML = `<div class="question"${r.noOpts ? ' data-no-opts' : ''}>${speakBtn(r.say || r.q)}<h2>${esc(r.q)}</h2></div><div class="m-vis">${r.visual || ''}</div><div class="m-help"></div>
     <div class="choice-grid m-opts" ${r.hideOpts ? 'hidden' : ''}></div><p class="feedback m-fb" aria-live="polite"></p><button class="btn big m-next">Next →</button>`;
   z.querySelector('.m-next').onclick = () => { stopSpeaking(); mathRound(zoneId, gen); };
   let done = false;
@@ -1881,7 +1918,7 @@ function mathRound(zoneId, gen){
     z.querySelector('.m-opts').append(b);
   });
   if (r.after) r.after(z);
-  if (voicePrefs.autoRead && !r.noAutoRead) speak(r.say || r.q, {quiet:true});
+  if (voicePrefs.autoRead && !r.noAutoRead) readQuestion(z.querySelector('.question'), r.say || r.q, {quiet:true});
 }
 function numOpts(ans, n = 3, min = 0){ const s = new Set([ans]); for (const d of shuffle([1, -1, 2, -2, 3, -3])){ if (s.size >= n) break; if (ans + d >= min) s.add(ans + d); } return shuffle([...s]).map(String); }
 const emo = (e, n) => Array.from({length:n}, () => `<span class="m-obj">${e}</span>`).join('');
@@ -2579,7 +2616,7 @@ function makeQuiz(key){
     const item = pick(byTopic[t])();
     if (!item || seenQ.has(item.q + item.a)) continue;
     seenQ.add(item.q + item.a);
-    item.a = String(item.a); item.choices = shuffle([...new Set(item.choices.map(String))]);
+    item.topic = item.topic || t; item.a = String(item.a); item.choices = shuffle([...new Set(item.choices.map(String))]);
     if (!item.choices.includes(item.a)) item.choices[0] = item.a;
     out.push(item);
   }
@@ -3271,7 +3308,7 @@ function syllGame(){
 }
 /* multiple-choice round for reading tabs (stars count for reading) */
 function readRound(zoneId, gen){
-  const z = document.getElementById(zoneId); if (z) z.dataset.subject = 'reading';
+  const z = document.getElementById(zoneId); if (z){ z.dataset.subject = 'reading'; z.setAttribute('data-no-opts', ''); }
   mathRound(zoneId, gen);
 }
 READ_TABS.splice(3, 0, ['magic','✨ Magic e'], ['blends','🧱 Blends'], ['compound','🔗 Compound words'], ['syllables','👏 Syllables']);
@@ -3850,10 +3887,11 @@ function missionNext(){
   document.getElementById('mText').innerHTML = S.text || '';
   const fb = document.getElementById('mFb'); fb.className = 'feedback'; fb.textContent = '';
   const A = document.getElementById('mArea');
-  A.innerHTML = `${S.q ? `<div class="question">${speakBtn(S.say || ((S.textSay || '') + ' ' + S.q))}<h2>${esc(S.q)}</h2></div>` : ''}${S.visual || ''}<div id="mWork"></div><div class="row-buttons" id="mCtl"></div>`;
+  A.innerHTML = `${S.q ? `<div class="question">${speakBtn(S.say || S.q)}<h2>${esc(S.q)}</h2></div>` : ''}${S.visual || ''}<div id="mWork"></div><div class="row-buttons" id="mCtl"></div>`;
   const W = document.getElementById('mWork');
   ({choice:stepChoice, number:stepNumber, pick:stepPick, order:stepOrder, sort:stepSort, explore:stepExplore, share:stepShare, read:stepRead})[S.type](S, W);
-  speak([(document.getElementById('mText').textContent || ''), S.say || S.q || ''].filter(Boolean), {quiet:true, gap:200});
+  const qEl = A.querySelector('.question');
+  if (qEl) readQuestion(qEl, S.say || S.q, {quiet:true}); else speak(document.getElementById('mText').textContent || '', {quiet:true, gap:200});
   window.scrollTo({top:Math.max(0, document.querySelector('.mission').offsetTop - (document.querySelector('header') ? document.querySelector('header').offsetHeight + 12 : 80)), behavior:'smooth'});
 }
 function stepOK(msg){

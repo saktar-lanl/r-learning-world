@@ -860,3 +860,5 @@ footer{color:var(--muted);font-family:var(--display)}
 .path{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
 @media (max-width:560px){.hero::after{content:none}}
 :focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+/* the choice being read aloud lights up */
+.choice.reading,.pick-item.reading,.order-tile.reading,.sort-bin.reading{background:#fff4c7;border-color:#ffc531;box-shadow:0 0 0 3px #ffe08a,0 4px 0 rgba(31,42,85,.1)}
